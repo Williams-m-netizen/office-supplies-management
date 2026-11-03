@@ -1,0 +1,230 @@
+{% extends "layout.html" %}
+
+{% block title %}仪表盘 - 企业办公用品管理系统{% endblock %}
+{% block page_title %}<h5 class="m-0 fw-bold">工作台 / 仪表盘</h5>{% endblock %}
+
+{% block content %}
+<!-- 统计卡片 -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-value">{{ stats.total_supplies }}</div>
+                    <div class="stat-label">办公用品种类</div>
+                </div>
+                <div class="icon-wrapper" style="background:#dbeafe; color:#2563eb;">
+                    <i class="bi bi-box"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-value stock-warning">{{ stats.low_stock_count }}</div>
+                    <div class="stat-label">库存预警</div>
+                </div>
+                <div class="icon-wrapper" style="background:#ffedd5; color:#ea580c;">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-value">{{ stats.pending_purchase }}</div>
+                    <div class="stat-label">待处理采购申请</div>
+                </div>
+                <div class="icon-wrapper" style="background:#fef3c7; color:#d97706;">
+                    <i class="bi bi-cart-plus"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-value">{{ stats.pending_requisition }}</div>
+                    <div class="stat-label">待处理领用申请</div>
+                </div>
+                <div class="icon-wrapper" style="background:#d1fae5; color:#059669;">
+                    <i class="bi bi-box-arrow-up"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- 库存预警 -->
+    <div class="col-md-6">
+        <div class="content-card">
+            <div class="content-card-header">
+                <h5><i class="bi bi-exclamation-triangle text-warning me-2"></i>库存预警</h5>
+                <a href="{{ url_for('inventory.index') }}?status=low" class="btn btn-sm btn-outline-secondary">查看全部</a>
+            </div>
+            <div class="content-card-body p-0">
+                {% if low_stock %}
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>物品名称</th>
+                            <th>规格</th>
+                            <th class="text-end">当前库存</th>
+                            <th class="text-end">警戒线</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in low_stock[:8] %}
+                        <tr>
+                            <td><strong>{{ s.name }}</strong></td>
+                            <td class="text-muted small">{{ s.specification or '-' }}</td>
+                            <td class="text-end {% if s.current_stock == 0 %}stock-danger{% else %}stock-warning{% endif %}">{{ s.current_stock }} {{ s.unit }}</td>
+                            <td class="text-end text-muted">{{ s.min_stock }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-check-circle" style="font-size:32px;color:#10b981;"></i>
+                    <p class="mt-2">暂无库存预警</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- 快捷操作 -->
+    <div class="col-md-6">
+        <div class="content-card">
+            <div class="content-card-header">
+                <h5><i class="bi bi-lightning-charge text-info me-2"></i>快捷操作</h5>
+            </div>
+            <div class="content-card-body">
+                <div class="row g-2">
+                    <div class="col-6">
+                        <a href="{{ url_for('purchase.new') }}" class="btn btn-outline-primary w-100 py-3">
+                            <i class="bi bi-cart-plus d-block" style="font-size:20px;"></i>
+                            新建采购申请
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{{ url_for('requisition.new') }}" class="btn btn-outline-success w-100 py-3">
+                            <i class="bi bi-box-arrow-up d-block" style="font-size:20px;"></i>
+                            新建领用申请
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{{ url_for('inventory.index') }}" class="btn btn-outline-warning w-100 py-3">
+                            <i class="bi bi-archive d-block" style="font-size:20px;"></i>
+                            查看库存
+                        </a>
+                    </div>
+                    {% if current_user.is_manager %}
+                    <div class="col-6">
+                        <a href="{{ url_for('approval.index') }}" class="btn btn-outline-danger w-100 py-3">
+                            <i class="bi bi-check-circle d-block" style="font-size:20px;"></i>
+                            审批中心
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 最近采购申请 -->
+    <div class="col-md-6">
+        <div class="content-card">
+            <div class="content-card-header">
+                <h5><i class="bi bi-clock-history text-primary me-2"></i>最近采购申请</h5>
+                <a href="{{ url_for('purchase.index') }}" class="btn btn-sm btn-outline-secondary">全部</a>
+            </div>
+            <div class="content-card-body p-0">
+                {% if recent_purchases %}
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>单号</th>
+                            <th>标题</th>
+                            <th class="text-end">金额</th>
+                            <th>状态</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in recent_purchases %}
+                        <tr>
+                            <td class="text-muted small">{{ p.request_no }}</td>
+                            <td>{{ p.title[:20] }}{% if p.title|length > 20 %}...{% endif %}</td>
+                            <td class="text-end">¥{{ "%.2f"|format(p.total_amount) }}</td>
+                            <td>
+                                {% if p.status == 'pending' %}<span class="status-badge status-pending">待审批</span>
+                                {% elif p.status == 'approved' %}<span class="status-badge status-approved">已批准</span>
+                                {% elif p.status == 'received' %}<span class="status-badge status-received">已入库</span>
+                                {% elif p.status == 'rejected' %}<span class="status-badge status-rejected">已拒绝</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <p>暂无采购申请</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- 最近领用单 -->
+    <div class="col-md-6">
+        <div class="content-card">
+            <div class="content-card-header">
+                <h5><i class="bi bi-clock-history text-success me-2"></i>最近领用单</h5>
+                <a href="{{ url_for('requisition.index') }}" class="btn btn-sm btn-outline-secondary">全部</a>
+            </div>
+            <div class="content-card-body p-0">
+                {% if recent_requisitions %}
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>单号</th>
+                            <th>用途</th>
+                            <th class="text-end">数量</th>
+                            <th>状态</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in recent_requisitions %}
+                        <tr>
+                            <td class="text-muted small">{{ r.requisition_no }}</td>
+                            <td>{{ (r.purpose or '-')[:20] }}{% if (r.purpose or '')|length > 20 %}...{% endif %}</td>
+                            <td class="text-end">{{ r.total_items }}</td>
+                            <td>
+                                {% if r.status == 'pending' %}<span class="status-badge status-pending">待审批</span>
+                                {% elif r.status == 'approved' %}<span class="status-badge status-approved">已批准</span>
+                                {% elif r.status == 'issued' %}<span class="status-badge status-issued">已发放</span>
+                                {% elif r.status == 'rejected' %}<span class="status-badge status-rejected">已拒绝</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <p>暂无领用单</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

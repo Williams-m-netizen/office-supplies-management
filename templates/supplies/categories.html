@@ -1,0 +1,58 @@
+{% extends "layout.html" %}
+
+{% block title %}分类管理{% endblock %}
+{% block page_title %}<h5 class="m-0 fw-bold">物资管理 / 分类管理</h5>{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="content-card">
+            <div class="content-card-header">
+                <h5>新增分类</h5>
+            </div>
+            <div class="content-card-body">
+                <form method="post" action="{{ url_for('supplies.new_category') }}">
+                    <div class="mb-3">
+                        <label class="form-label">分类名称 <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">描述</label>
+                        <textarea name="description" class="form-control" rows="2"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary-custom w-100"><i class="bi bi-plus-lg me-1"></i>添加</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="content-card">
+            <div class="content-card-header">
+                <h5>已有分类 ({{ categories|length }})</h5>
+            </div>
+            <div class="content-card-body p-0">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>名称</th>
+                            <th>描述</th>
+                            <th>物品数量</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat in categories %}
+                        <tr>
+                            <td>{{ cat.id }}</td>
+                            <td><strong>{{ cat.name }}</strong></td>
+                            <td class="text-muted">{{ cat.description or '-' }}</td>
+                            <td><span class="badge bg-primary">{{ cat.supplies|length }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

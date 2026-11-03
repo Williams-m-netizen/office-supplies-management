@@ -1,0 +1,78 @@
+{% extends "layout.html" %}
+
+{% block title %}库存变动记录{% endblock %}
+{% block page_title %}<h5 class="m-0 fw-bold">物资管理 / 变动记录</h5>{% endblock %}
+
+{% block content %}
+<div class="content-card">
+    <div class="content-card-header">
+        <h5>全部变动记录</h5>
+    </div>
+    <div class="content-card-body">
+        <form method="get" class="row g-2 mb-4">
+            <div class="col-md-3">
+                <select name="type" class="form-select">
+                    <option value="">全部类型</option>
+                    <option value="in" {% if record_type == 'in' %}selected{% endif %}>入库</option>
+                    <option value="out" {% if record_type == 'out' %}selected{% endif %}>出库</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary-custom">筛选</button>
+            </div>
+        </form>
+        
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>时间</th>
+                        <th>物品</th>
+                        <th>类型</th>
+                        <th class="text-end">数量</th>
+                        <th class="text-end">变动后</th>
+                        <th>操作人</th>
+                        <th>备注</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in records.items %}
+                    <tr>
+                        <td class="text-muted small">{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td><a href="{{ url_for('inventory.detail', id=r.supply_id) }}">{{ r.supply.name if r.supply else '-' }}</a></td>
+                        <td>
+                            {% if r.type == 'in' %}<span class="status-badge status-approved">入库</span>
+                            {% else %}<span class="status-badge status-rejected">出库</span>{% endif %}
+                        </td>
+                        <td class="text-end fw-bold {% if r.type == 'in' %}text-success{% else %}text-danger{% endif %}">
+                            {% if r.type == 'in' %}+{% else %}-{% endif %}{{ r.quantity }}
+                        </td>
+                        <td class="text-end">{{ r.balance }}</td>
+                        <td>{{ r.operator or '-' }}</td>
+                        <td class="text-muted small">{{ r.reason or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if records.pages > 1 %}
+        <div class="pagination-wrapper">
+            <nav>
+                <ul class="pagination">
+                    {% for p in records.iter_pages() %}
+                        {% if p %}
+                            <li class="page-item {% if p == records.page %}active{% endif %}">
+                                <a class="page-link" href="?page={{ p }}&type={{ record_type }}">{{ p }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

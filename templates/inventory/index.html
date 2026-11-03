@@ -1,0 +1,140 @@
+{% extends "layout.html" %}
+
+{% block title %}库存管理{% endblock %}
+{% block page_title %}<h5 class="m-0 fw-bold">物资管理 / 库存管理</h5>{% endblock %}
+
+{% block content %}
+<!-- 统计 -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-value text-primary">{{ supplies.total }}</div>
+                    <div class="stat-label">库存物品数</div>
+                </div>
+                <div class="icon-wrapper" style="background:#dbeafe; color:#2563eb;"><i class="bi bi-box"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-value stock-warning">{{ low_stock_count }}</div>
+                    <div class="stat-label">库存预警</div>
+                </div>
+                <div class="icon-wrapper" style="background:#ffedd5; color:#ea580c;"><i class="bi bi-exclamation-triangle"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-value stock-danger">{{ out_of_stock_count }}</div>
+                    <div class="stat-label">已缺货</div>
+                </div>
+                <div class="icon-wrapper" style="background:#fee2e2; color:#dc2626;"><i class="bi bi-x-circle"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <a href="{{ url_for('inventory.records') }}" class="text-decoration-none">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-value text-success">查看</div>
+                        <div class="stat-label">变动记录</div>
+                    </div>
+                    <div class="icon-wrapper" style="background:#d1fae5; color:#059669;"><i class="bi bi-clock-history"></i></div>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="content-card">
+    <div class="content-card-header">
+        <h5>库存列表</h5>
+    </div>
+    <div class="content-card-body">
+        <form method="get" class="row g-2 mb-4">
+            <div class="col-md-4">
+                <div class="search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text" name="keyword" class="form-control" placeholder="搜索物品名称或编码" value="{{ keyword }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="">全部状态</option>
+                    <option value="low" {% if stock_status == 'low' %}selected{% endif %}>库存预警</option>
+                    <option value="out" {% if stock_status == 'out' %}selected{% endif %}>已缺货</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary-custom">筛选</button>
+                <a href="{{ url_for('inventory.index') }}" class="btn btn-outline-secondary">重置</a>
+            </div>
+        </form>
+        
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>编码</th>
+                        <th>名称</th>
+                        <th>规格</th>
+                        <th class="text-end">当前库存</th>
+                        <th class="text-end">警戒线</th>
+                        <th>状态</th>
+                        {% if current_user.is_manager %}<th>操作</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in supplies.items %}
+                    <tr>
+                        <td><code>{{ s.code }}</code></td>
+                        <td><a href="{{ url_for('inventory.detail', id=s.id) }}">{{ s.name }}</a></td>
+                        <td class="text-muted small">{{ s.specification or '-' }}</td>
+                        <td class="text-end fw-bold {% if s.current_stock == 0 %}stock-danger{% elif s.current_stock <= s.min_stock %}stock-warning{% endif %}">
+                            {{ s.current_stock }} {{ s.unit }}
+                        </td>
+                        <td class="text-end text-muted">{{ s.min_stock }}</td>
+                        <td>
+                            {% if s.current_stock == 0 %}<span class="status-badge status-rejected">缺货</span>
+                            {% elif s.current_stock <= s.min_stock %}<span class="status-badge status-pending">预警</span>
+                            {% else %}<span class="status-badge status-approved">正常</span>{% endif %}
+                        </td>
+                        {% if current_user.is_manager %}
+                        <td>
+                            <a href="{{ url_for('inventory.detail', id=s.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-gear"></i> 操作</a>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if supplies.pages > 1 %}
+        <div class="pagination-wrapper">
+            <nav>
+                <ul class="pagination">
+                    {% for p in supplies.iter_pages() %}
+                        {% if p %}
+                            <li class="page-item {% if p == supplies.page %}active{% endif %}">
+                                <a class="page-link" href="?page={{ p }}&keyword={{ keyword }}&status={{ stock_status }}">{{ p }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

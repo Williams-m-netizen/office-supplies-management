@@ -1,0 +1,137 @@
+{% extends "layout.html" %}
+
+{% block title %}库存详情 - {{ supply.name }}{% endblock %}
+{% block page_title %}<h5 class="m-0 fw-bold">库存管理 / {{ supply.name }}</h5>{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <!-- 物品信息 -->
+    <div class="col-md-5">
+        <div class="content-card">
+            <div class="content-card-header">
+                <h5><i class="bi bi-box text-primary me-2"></i>物品信息</h5>
+            </div>
+            <div class="content-card-body">
+                <div class="mb-3">
+                    <label class="text-muted small">编码</label>
+                    <div><code>{{ supply.code }}</code></div>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">名称</label>
+                    <div><strong>{{ supply.name }}</strong></div>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">规格</label>
+                    <div>{{ supply.specification or '-' }}</div>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">单位</label>
+                    <div>{{ supply.unit }}</div>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">单价</label>
+                    <div>¥{{ "%.2f"|format(supply.price) }}</div>
+                </div>
+                <div class="mb-3">
+                    <label class="text-muted small">供应商</label>
+                    <div>{{ supply.supplier or '-' }}</div>
+                </div>
+                <hr>
+                <div class="text-center py-3">
+                    <label class="text-muted">当前库存</label>
+                    <div class="display-4 fw-bold {% if supply.current_stock == 0 %}text-danger{% elif supply.current_stock <= supply.min_stock %}text-warning{% else %}text-primary{% endif %}">
+                        {{ supply.current_stock }} <small class="text-muted fs-6">{{ supply.unit }}</small>
+                    </div>
+                    <div class="text-muted small">警戒线: {{ supply.min_stock }} {{ supply.unit }}</div>
+                </div>
+            </div>
+        </div>
+        
+        {% if current_user.is_manager %}
+        <div class="content-card">
+            <div class="content-card-header">
+                <h5><i class="bi bi-plus-circle text-success me-2"></i>入库操作</h5>
+            </div>
+            <div class="content-card-body">
+                <form method="post" action="{{ url_for('inventory.stock_in', id=supply.id) }}">
+                    <div class="mb-3">
+                        <label class="form-label">入库数量 <span class="text-danger">*</span></label>
+                        <input type="number" name="quantity" class="form-control" min="1" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <input type="text" name="reason" class="form-control" placeholder="如：采购入库">
+                    </div>
+                    <button type="submit" class="btn btn-success w-100"><i class="bi bi-arrow-down-circle me-1"></i>确认入库</button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="content-card">
+            <div class="content-card-header">
+                <h5><i class="bi bi-arrow-left-circle text-danger me-2"></i>出库操作</h5>
+            </div>
+            <div class="content-card-body">
+                <form method="post" action="{{ url_for('inventory.stock_out', id=supply.id) }}">
+                    <div class="mb-3">
+                        <label class="form-label">出库数量 <span class="text-danger">*</span></label>
+                        <input type="number" name="quantity" class="form-control" min="1" max="{{ supply.current_stock }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <input type="text" name="reason" class="form-control" placeholder="如：部门领用">
+                    </div>
+                    <button type="submit" class="btn btn-danger w-100" {% if supply.current_stock == 0 %}disabled{% endif %}><i class="bi bi-arrow-up-circle me-1"></i>确认出库</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- 变动记录 -->
+    <div class="col-md-7">
+        <div class="content-card">
+            <div class="content-card-header">
+                <h5><i class="bi bi-clock-history text-info me-2"></i>库存变动记录 (最近50条)</h5>
+            </div>
+            <div class="content-card-body p-0">
+                {% if records %}
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>时间</th>
+                            <th>类型</th>
+                            <th class="text-end">数量</th>
+                            <th class="text-end">变动后</th>
+                            <th>操作人</th>
+                            <th>备注</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in records %}
+                        <tr>
+                            <td class="text-muted small">{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                {% if r.type == 'in' %}<span class="status-badge status-approved">入库</span>
+                                {% else %}<span class="status-badge status-rejected">出库</span>{% endif %}
+                            </td>
+                            <td class="text-end fw-bold {% if r.type == 'in' %}text-success{% else %}text-danger{% endif %}">
+                                {% if r.type == 'in' %}+{% else %}-{% endif %}{{ r.quantity }}
+                            </td>
+                            <td class="text-end">{{ r.balance }}</td>
+                            <td>{{ r.operator or '-' }}</td>
+                            <td class="text-muted small">{{ r.reason or '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <p>暂无变动记录</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

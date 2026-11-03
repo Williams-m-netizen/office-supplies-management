@@ -1,0 +1,118 @@
+{% extends "layout.html" %}
+
+{% block title %}采购申请管理{% endblock %}
+{% block page_title %}<h5 class="m-0 fw-bold">业务流程 / 采购申请</h5>{% endblock %}
+
+{% block content %}
+<div class="content-card">
+    <div class="content-card-header">
+        <h5>采购申请列表</h5>
+        <a href="{{ url_for('purchase.new') }}" class="btn btn-primary-custom">
+            <i class="bi bi-plus-circle me-1"></i>新建采购申请
+        </a>
+    </div>
+    <div class="content-card-body">
+        <!-- 筛选 -->
+        <form method="get" class="row g-2 mb-4">
+            <div class="col-md-3">
+                <div class="search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text" name="keyword" class="form-control" placeholder="搜索标题或单号" value="{{ keyword }}">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select">
+                    <option value="">全部状态</option>
+                    <option value="pending" {% if status == 'pending' %}selected{% endif %}>待审批</option>
+                    <option value="approved" {% if status == 'approved' %}selected{% endif %}>已批准</option>
+                    <option value="received" {% if status == 'received' %}selected{% endif %}>已入库</option>
+                    <option value="rejected" {% if status == 'rejected' %}selected{% endif %}>已拒绝</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                {% if current_user.is_manager %}
+                <select name="mine" class="form-select">
+                    <option value="">全部申请</option>
+                    <option value="1" {% if mine_only == '1' %}selected{% endif %}>仅我的</option>
+                </select>
+                {% endif %}
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary-custom">筛选</button>
+                <a href="{{ url_for('purchase.index') }}" class="btn btn-outline-secondary">重置</a>
+            </div>
+        </form>
+        
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>单号</th>
+                        <th>标题</th>
+                        {% if current_user.is_manager %}<th>申请人</th>{% endif %}
+                        <th>部门</th>
+                        <th class="text-end">金额</th>
+                        <th>紧急度</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in requests.items %}
+                    <tr>
+                        <td><code>{{ p.request_no }}</code></td>
+                        <td><a href="{{ url_for('purchase.detail', id=p.id) }}">{{ p.title }}</a></td>
+                        {% if current_user.is_manager %}<td>{{ p.requester.real_name }}</td>{% endif %}
+                        <td>{{ p.department or '-' }}</td>
+                        <td class="text-end fw-bold">¥{{ "%.2f"|format(p.total_amount) }}</td>
+                        <td>
+                            {% if p.urgency == 'urgent' %}<span class="status-badge urgency-urgent">紧急</span>
+                            {% elif p.urgency == 'high' %}<span class="status-badge urgency-high">高</span>
+                            {% elif p.urgency == 'low' %}<span class="status-badge urgency-low">低</span>
+                            {% else %}<span class="status-badge urgency-normal">普通</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if p.status == 'pending' %}<span class="status-badge status-pending">待审批</span>
+                            {% elif p.status == 'approved' %}<span class="status-badge status-approved">已批准</span>
+                            {% elif p.status == 'received' %}<span class="status-badge status-received">已入库</span>
+                            {% elif p.status == 'rejected' %}<span class="status-badge status-rejected">已拒绝</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted small">{{ p.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <a href="{{ url_for('purchase.detail', id=p.id) }}" class="btn btn-sm btn-outline-primary">查看</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if not requests.items %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox" style="font-size:48px;"></i>
+            <p class="mt-2">暂无采购申请</p>
+        </div>
+        {% endif %}
+        
+        {% if requests.pages > 1 %}
+        <div class="pagination-wrapper">
+            <nav>
+                <ul class="pagination">
+                    {% for p in requests.iter_pages() %}
+                        {% if p %}
+                            <li class="page-item {% if p == requests.page %}active{% endif %}">
+                                <a class="page-link" href="?page={{ p }}&keyword={{ keyword }}&status={{ status }}&mine={{ mine_only }}">{{ p }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

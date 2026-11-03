@@ -1,0 +1,61 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ '编辑' if supply else '新增' }}办公用品{% endblock %}
+{% block page_title %}<h5 class="m-0 fw-bold">物资管理 / {{ '编辑' if supply else '新增' }}办公用品</h5>{% endblock %}
+
+{% block content %}
+<div class="content-card">
+    <div class="content-card-body">
+        <form method="post" class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">编码 <span class="text-danger">*</span></label>
+                <input type="text" name="code" class="form-control" value="{{ supply.code if supply else '' }}" required placeholder="如 PEN001">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">名称 <span class="text-danger">*</span></label>
+                <input type="text" name="name" class="form-control" value="{{ supply.name if supply else '' }}" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">分类</label>
+                <select name="category_id" class="form-select">
+                    <option value="">请选择分类</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if supply and supply.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">规格</label>
+                <input type="text" name="specification" class="form-control" value="{{ supply.specification if supply else '' }}" placeholder="如 0.5mm 黑色">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">单位</label>
+                <input type="text" name="unit" class="form-control" value="{{ supply.unit if supply else '个' }}" placeholder="个/支/本">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">单价 (元)</label>
+                <input type="number" step="0.01" name="price" class="form-control" value="{{ supply.price if supply else '0' }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">供应商</label>
+                <input type="text" name="supplier" class="form-control" value="{{ supply.supplier if supply else '' }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">最低库存警戒线</label>
+                <input type="number" name="min_stock" class="form-control" value="{{ supply.min_stock if supply else '10' }}">
+            </div>
+            {% if not supply %}
+            <div class="col-md-4">
+                <label class="form-label">初始库存</label>
+                <input type="number" name="current_stock" class="form-control" value="0">
+            </div>
+            {% endif %}
+            <div class="col-12">
+                <hr>
+                <button type="submit" class="btn btn-primary-custom"><i class="bi bi-check-lg me-1"></i>保存</button>
+                <a href="{{ url_for('supplies.index') }}" class="btn btn-outline-secondary">取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
