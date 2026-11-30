@@ -1,0 +1,187 @@
+{% extends "layout.html" %}
+
+{% block title %}新建采购申请{% endblock %}
+{% block page_title %}<h5 class="m-0 fw-bold">业务流程 / 新建采购申请</h5>{% endblock %}
+
+{% block extra_js %}
+<script>
+function addItemRow() {
+    const container = document.getElementById('items-container');
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.innerHTML = `
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small">物品名称</label>
+                <input type="text" name="item_name[]" class="form-control item-name" list="supplyList" placeholder="选择或输入物品" required>
+                <datalist id="supplyList">
+                    {% for s in supplies %}<option value="{{ s.name }}"></option>{% endfor %}
+                </datalist>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">规格</label>
+                <input type="text" name="specification[]" class="form-control spec-input">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">数量</label>
+                <input type="number" name="quantity[]" class="form-control qty-input" min="1" value="1" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">单价</label>
+                <input type="number" name="unit_price[]" class="form-control price-input" step="0.01" min="0" value="0">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">备注</label>
+                <input type="text" name="item_remark[]" class="form-control">
+            </div>
+            <div class="col-md-1 text-center">
+                <button type="button" class="btn btn-link remove-btn" onclick="this.closest('.item-row').remove(); calculateTotal();">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+            <input type="hidden" name="supply_id[]" class="supply-id" value="">
+        </div>
+    `;
+    container.appendChild(row);
+    // 自动填充价格
+    row.querySelector('.item-name').addEventListener('change', function() {
+        const supply = suppliesDict[this.value];
+        if (supply) {
+            row.querySelector('.price-input').value = supply.price;
+            row.querySelector('.spec-input').value = supply.specification || '';
+            row.querySelector('.supply-id').value = supply.id;
+        }
+    });
+}
+
+function calculateTotal() {
+    let total = 0;
+    document.querySelectorAll('.item-row').forEach(row => {
+        const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+        const price = parseFloat(row.querySelector('.price-input').value) || 0;
+        total += qty * price;
+    });
+    document.getElementById('total-amount').textContent = '¥' + total.toFixed(2);
+}
+
+// 预设数据供JS使用
+const suppliesDict = {
+    {% for s in supplies %}
+    "{{ s.name }}": {id: {{ s.id }}, price: {{ s.price }}, specification: "{{ s.specification or '' }}"},
+    {% endfor %}
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+    // 初始行的自动填充
+    document.querySelectorAll('.item-name').forEach(input => {
+        input.addEventListener('change', function() {
+            const row = this.closest('.item-row');
+            const supply = suppliesDict[this.value];
+            if (supply) {
+                row.querySelector('.price-input').value = supply.price;
+                row.querySelector('.spec-input').value = supply.specification || '';
+                row.querySelector('.supply-id').value = supply.id;
+            }
+            calculateTotal();
+        });
+    });
+    document.querySelectorAll('.qty-input, .price-input').forEach(input => {
+        input.addEventListener('input', calculateTotal);
+    });
+});
+</script>
+{% endblock %}
+
+{% block content %}
+<form method="post">
+    <div class="row g-3">
+        <!-- 基本信息 -->
+        <div class="col-md-4">
+            <div class="content-card">
+                <div class="content-card-header"><h5>基本信息</h5></div>
+                <div class="content-card-body">
+                    <div class="mb-3">
+                        <label class="form-label">申请标题 <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control" required placeholder="如：Q4季度办公用品采购">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">紧急程度</label>
+                        <select name="urgency" class="form-select">
+                            <option value="low">低 - 不急用</option>
+                            <option value="normal" selected>普通 - 常规采购</option>
+                            <option value="high">高 - 较紧急</option>
+                            <option value="urgent">紧急 - 急需</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">备注说明</label>
+                        <textarea name="remark" class="form-control" rows="3" placeholder="采购原因、特殊说明等"></textarea>
+                    </div>
+                    <div class="card bg-light">
+                        <div class="card-body text-center">
+                            <label class="text-muted small">申请总金额</label>
+                            <div class="display-5 fw-bold text-primary" id="total-amount">¥0.00</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 采购物品 -->
+        <div class="col-md-8">
+            <div class="content-card">
+                <div class="content-card-header">
+                    <h5>采购物品清单</h5>
+                    <button type="button" class="btn btn-success" onclick="addItemRow()">
+                        <i class="bi bi-plus-circle me-1"></i>添加物品
+                    </button>
+                </div>
+                <div class="content-card-body">
+                    <div id="items-container">
+                        <div class="item-row">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-3">
+                                    <label class="form-label small">物品名称</label>
+                                    <input type="text" name="item_name[]" class="form-control item-name" list="supplyList" placeholder="选择或输入物品" required>
+                                    <datalist id="supplyList">
+                                        {% for s in supplies %}<option value="{{ s.name }}"></option>{% endfor %}
+                                    </datalist>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small">规格</label>
+                                    <input type="text" name="specification[]" class="form-control spec-input">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small">数量</label>
+                                    <input type="number" name="quantity[]" class="form-control qty-input" min="1" value="1" required>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small">单价</label>
+                                    <input type="number" name="unit_price[]" class="form-control price-input" step="0.01" min="0" value="0">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small">备注</label>
+                                    <input type="text" name="item_remark[]" class="form-control">
+                                </div>
+                                <div class="col-md-1 text-center">
+                                    <button type="button" class="btn btn-link remove-btn" onclick="this.closest('.item-row').remove(); calculateTotal();">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                                <input type="hidden" name="supply_id[]" class="supply-id" value="">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary-custom btn-lg">
+                            <i class="bi bi-send me-1"></i>提交申请
+                        </button>
+                        <a href="{{ url_for('purchase.index') }}" class="btn btn-outline-secondary btn-lg">取消</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}

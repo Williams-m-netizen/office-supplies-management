@@ -1,0 +1,140 @@
+{% extends "layout.html" %}
+
+{% block title %}领用单详情 - {{ requisition.requisition_no }}{% endblock %}
+{% block page_title %}<h5 class="m-0 fw-bold">业务流程 / 领用单详情</h5>{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="content-card">
+            <div class="content-card-header">
+                <h5>领用单信息</h5>
+                {% if requisition.status == 'pending' %}<span class="status-badge status-pending">待审批</span>
+                {% elif requisition.status == 'approved' %}<span class="status-badge status-approved">已批准</span>
+                {% elif requisition.status == 'issued' %}<span class="status-badge status-issued">已发放</span>
+                {% elif requisition.status == 'rejected' %}<span class="status-badge status-rejected">已拒绝</span>
+                {% endif %}
+            </div>
+            <div class="content-card-body">
+                <div class="mb-2"><code>{{ requisition.requisition_no }}</code></div>
+                <table class="table table-sm">
+                    <tr><td class="text-muted">申请人</td><td>{{ requisition.requester.real_name }}</td></tr>
+                    <tr><td class="text-muted">部门</td><td>{{ requisition.department or '-' }}</td></tr>
+                    <tr><td class="text-muted">用途</td><td>{{ requisition.purpose or '-' }}</td></tr>
+                    <tr><td class="text-muted">申请时间</td><td>{{ requisition.created_at.strftime('%Y-%m-%d %H:%M') }}</td></tr>
+                </table>
+                {% if requisition.remark %}
+                <div class="mt-3 p-3 bg-light rounded">
+                    <small class="text-muted">备注</small>
+                    <div>{{ requisition.remark }}</div>
+                </div>
+                {% endif %}
+                <hr>
+                <div class="text-center">
+                    <div class="text-muted small">合计物品</div>
+                    <div class="display-5 fw-bold text-primary">{{ requisition.total_items }} <small class="text-muted fs-6">件</small></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content-card">
+            <div class="content-card-header"><h5><i class="bi bi-diagram-3 me-2"></i>审批流程</h5></div>
+            <div class="content-card-body">
+                <div class="approval-timeline">
+                    {% for a in approvals %}
+                    <div class="timeline-item {{ a.action }}">
+                        <div class="fw-bold">
+                            {% if a.action == 'approve' %}<i class="bi bi-check-circle text-success"></i> 审批通过
+                            {% else %}<i class="bi bi-x-circle text-danger"></i> 审批拒绝{% endif %}
+                        </div>
+                        <div class="text-muted small">{{ a.approver.real_name }} · {{ a.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+                        {% if a.comment %}<div class="mt-1 p-2 bg-light rounded small">{{ a.comment }}</div>{% endif %}
+                    </div>
+                    {% else %}
+                    <div class="text-center text-muted py-3">
+                        <i class="bi bi-hourglass-split" style="font-size:32px;"></i>
+                        <p class="mt-2">等待审批中...</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="content-card">
+            <div class="content-card-header"><h5>领用物品清单</h5></div>
+            <div class="content-card-body p-0">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>物品名称</th>
+                            <th class="text-end">数量</th>
+                            <th>单位</th>
+                            <th>备注</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in requisition.items %}
+                        <tr>
+                            <td><strong>{{ item.item_name }}</strong></td>
+                            <td class="text-end fw-bold">{{ item.quantity }}</td>
+                            <td>{{ item.unit }}</td>
+                            <td class="text-muted small">{{ item.remark or '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="content-card">
+            <div class="content-card-header"><h5>操作</h5></div>
+            <div class="content-card-body">
+                {% if current_user.is_manager and requisition.status == 'pending' %}
+                <form method="post" action="{{ url_for('requisition.approve', id=requisition.id) }}">
+                    <div class="mb-3">
+                        <label class="form-label">审批意见</label>
+                        <textarea name="comment" class="form-control" rows="2" placeholder="请输入审批意见（可选）"></textarea>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" name="action" value="approve" class="btn btn-success">
+                            <i class="bi bi-check-circle me-1"></i>批准
+                        </button>
+                        <button type="submit" name="action" value="reject" class="btn btn-danger">
+                            <i class="bi bi-x-circle me-1"></i>拒绝
+                        </button>
+                    </div>
+                </form>
+                
+                {% elif current_user.is_manager and requisition.status == 'approved' %}
+                <form method="post" action="{{ url_for('requisition.issue', id=requisition.id) }}">
+                    <p class="text-muted">已批准，点击发放后将自动扣减库存。</p>
+                    <button type="submit" class="btn btn-primary-custom">
+                        <i class="bi bi-box-arrow-up me-1"></i>发放办公用品
+                    </button>
+                </form>
+                
+                {% elif requisition.requester_id == current_user.id and requisition.status in ['pending', 'rejected'] %}
+                <form method="post" action="{{ url_for('requisition.delete', id=requisition.id) }}" onsubmit="return confirm('确认删除此领用单？')">
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="bi bi-trash me-1"></i>删除领用单
+                    </button>
+                </form>
+                
+                {% else %}
+                <div class="text-muted text-center py-3">
+                    <i class="bi bi-info-circle me-1"></i>当前状态无需操作
+                </div>
+                {% endif %}
+                
+                <div class="mt-3">
+                    <a href="{{ url_for('requisition.index') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i>返回列表
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

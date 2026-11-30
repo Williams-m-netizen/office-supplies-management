@@ -1,0 +1,164 @@
+{% extends "layout.html" %}
+
+{% block title %}新建领用申请{% endblock %}
+{% block page_title %}<h5 class="m-0 fw-bold">业务流程 / 新建领用申请</h5>{% endblock %}
+
+{% block extra_js %}
+<script>
+const suppliesData = [
+    {% for s in supplies %}
+    {id: {{ s.id }}, name: "{{ s.name }}", stock: {{ s.current_stock }}, unit: "{{ s.unit }}"},
+    {% endfor %}
+];
+
+function addItemRow() {
+    const container = document.getElementById('items-container');
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.innerHTML = `
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small">办公用品</label>
+                <select name="supply_id[]" class="form-select supply-select" required onchange="onSupplyChange(this)">
+                    <option value="">请选择...</option>
+                    ${suppliesData.map(s => `<option value="${s.id}" data-name="${s.name}" data-stock="${s.stock}" data-unit="${s.unit}">${s.name} (库存:${s.stock}${s.unit})</option>`).join('')}
+                </select>
+            </div>
+            <input type="hidden" name="item_name[]" class="item-name">
+            <div class="col-md-3">
+                <label class="form-label small">领用数量 <span class="text-danger">*</span></label>
+                <input type="number" name="quantity[]" class="form-control qty-input" min="1" value="1" required>
+                <div class="stock-hint text-danger small"></div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">备注</label>
+                <input type="text" name="item_remark[]" class="form-control">
+            </div>
+            <div class="col-md-2 text-center">
+                <button type="button" class="btn btn-link remove-btn" onclick="this.closest('.item-row').remove();">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+        </div>
+    `;
+    container.appendChild(row);
+}
+
+function onSupplyChange(select) {
+    const row = select.closest('.item-row');
+    const option = select.options[select.selectedIndex];
+    row.querySelector('.item-name').value = option.dataset.name || '';
+    checkStock(row);
+}
+
+function checkStock(row) {
+    const select = row.querySelector('.supply-select');
+    const qty = parseInt(row.querySelector('.qty-input').value) || 0;
+    const option = select.options[select.selectedIndex];
+    const stock = parseInt(option.dataset.stock) || 0;
+    const hint = row.querySelector('.stock-hint');
+    
+    if (qty > stock) {
+        hint.textContent = `库存不足！当前库存: ${stock}`;
+        row.querySelector('.qty-input').classList.add('is-invalid');
+    } else {
+        hint.textContent = '';
+        row.querySelector('.qty-input').classList.remove('is-invalid');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.supply-select').forEach(s => {
+        s.addEventListener('change', function() {
+            const row = this.closest('.item-row');
+            const option = this.options[this.selectedIndex];
+            row.querySelector('.item-name').value = option.dataset.name || '';
+            checkStock(row);
+        });
+    });
+    document.querySelectorAll('.qty-input').forEach(q => {
+        q.addEventListener('input', function() {
+            checkStock(this.closest('.item-row'));
+        });
+    });
+});
+</script>
+{% endblock %}
+
+{% block content %}
+<form method="post">
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="content-card">
+                <div class="content-card-header"><h5>基本信息</h5></div>
+                <div class="content-card-body">
+                    <div class="mb-3">
+                        <label class="form-label">领用用途</label>
+                        <input type="text" name="purpose" class="form-control" placeholder="如：研发部季度办公用品">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">备注说明</label>
+                        <textarea name="remark" class="form-control" rows="3" placeholder="补充说明..."></textarea>
+                    </div>
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <small class="text-muted">提示：领用单需要审批后才可发放物品。库存不足的物品无法领用。</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-8">
+            <div class="content-card">
+                <div class="content-card-header">
+                    <h5>领用物品</h5>
+                    <button type="button" class="btn btn-success" onclick="addItemRow()">
+                        <i class="bi bi-plus-circle me-1"></i>添加物品
+                    </button>
+                </div>
+                <div class="content-card-body">
+                    <div id="items-container">
+                        <div class="item-row">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-4">
+                                    <label class="form-label small">办公用品 <span class="text-danger">*</span></label>
+                                    <select name="supply_id[]" class="form-select supply-select" required>
+                                        <option value="">请选择...</option>
+                                        {% for s in supplies %}
+                                        <option value="{{ s.id }}" data-name="{{ s.name }}" data-stock="{{ s.current_stock }}" data-unit="{{ s.unit }}">
+                                            {{ s.name }} (库存:{{ s.current_stock }}{{ s.unit }})
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <input type="hidden" name="item_name[]" class="item-name">
+                                <div class="col-md-3">
+                                    <label class="form-label small">领用数量 <span class="text-danger">*</span></label>
+                                    <input type="number" name="quantity[]" class="form-control qty-input" min="1" value="1" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small">备注</label>
+                                    <input type="text" name="item_remark[]" class="form-control">
+                                </div>
+                                <div class="col-md-2 text-center">
+                                    <button type="button" class="btn btn-link remove-btn" onclick="this.closest('.item-row').remove();">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary-custom btn-lg">
+                            <i class="bi bi-send me-1"></i>提交申请
+                        </button>
+                        <a href="{{ url_for('requisition.index') }}" class="btn btn-outline-secondary btn-lg">取消</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}

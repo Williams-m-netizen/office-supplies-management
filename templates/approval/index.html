@@ -1,0 +1,200 @@
+{% extends "layout.html" %}
+
+{% block title %}审批中心{% endblock %}
+{% block page_title %}<h5 class="m-0 fw-bold">审批管理 / 审批中心</h5>{% endblock %}
+
+{% block content %}
+{% if is_manager %}
+<!-- 经理视图 -->
+<div class="row g-3">
+    <!-- 待审批采购 -->
+    <div class="col-md-6">
+        <div class="content-card">
+            <div class="content-card-header">
+                <h5><i class="bi bi-cart-plus text-warning me-2"></i>待审批采购申请 ({{ pending_purchase|length }})</h5>
+            </div>
+            <div class="content-card-body p-0">
+                {% if pending_purchase %}
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>单号</th>
+                            <th>标题</th>
+                            <th>申请人</th>
+                            <th>金额</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in pending_purchase %}
+                        <tr>
+                            <td class="text-muted small">{{ p.request_no }}</td>
+                            <td>{{ p.title[:25] }}{% if p.title|length > 25 %}...{% endif %}</td>
+                            <td>{{ p.requester.real_name }}</td>
+                            <td>¥{{ "%.2f"|format(p.total_amount) }}</td>
+                            <td><a href="{{ url_for('purchase.detail', id=p.id) }}" class="btn btn-sm btn-primary">审批</a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-check-circle" style="font-size:32px;color:#10b981;"></i>
+                    <p class="mt-2">暂无待审批采购</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- 待审批领用 -->
+    <div class="col-md-6">
+        <div class="content-card">
+            <div class="content-card-header">
+                <h5><i class="bi bi-box-arrow-up text-success me-2"></i>待审批领用单 ({{ pending_requisition|length }})</h5>
+            </div>
+            <div class="content-card-body p-0">
+                {% if pending_requisition %}
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>单号</th>
+                            <th>用途</th>
+                            <th>申请人</th>
+                            <th>物品数</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in pending_requisition %}
+                        <tr>
+                            <td class="text-muted small">{{ r.requisition_no }}</td>
+                            <td>{{ (r.purpose or '-')[:20] }}</td>
+                            <td>{{ r.requester.real_name }}</td>
+                            <td>{{ r.total_items }}</td>
+                            <td><a href="{{ url_for('requisition.detail', id=r.id) }}" class="btn btn-sm btn-primary">审批</a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-check-circle" style="font-size:32px;color:#10b981;"></i>
+                    <p class="mt-2">暂无待审批领用</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- 已处理 -->
+    <div class="col-md-6">
+        <div class="content-card">
+            <div class="content-card-header">
+                <h5><i class="bi bi-check2-circle text-primary me-2"></i>已批准采购</h5>
+            </div>
+            <div class="content-card-body p-0">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>单号</th><th>标题</th><th>状态</th></tr></thead>
+                    <tbody>
+                        {% for p in approved_purchase %}
+                        <tr>
+                            <td class="text-muted small">{{ p.request_no }}</td>
+                            <td><a href="{{ url_for('purchase.detail', id=p.id) }}">{{ p.title[:20] }}</a></td>
+                            <td>
+                                {% if p.status == 'approved' %}<span class="status-badge status-approved">已批准</span>
+                                {% elif p.status == 'received' %}<span class="status-badge status-received">已入库</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% if not approved_purchase %}<tr><td colspan="3" class="text-center text-muted py-3">暂无记录</td></tr>{% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="content-card">
+            <div class="content-card-header">
+                <h5><i class="bi bi-check2-circle text-primary me-2"></i>已批准领用</h5>
+            </div>
+            <div class="content-card-body p-0">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead><tr><th>单号</th><th>用途</th><th>状态</th></tr></thead>
+                    <tbody>
+                        {% for r in approved_requisition %}
+                        <tr>
+                            <td class="text-muted small">{{ r.requisition_no }}</td>
+                            <td><a href="{{ url_for('requisition.detail', id=r.id) }}">{{ (r.purpose or '-')[:15] }}</a></td>
+                            <td>
+                                {% if r.status == 'approved' %}<span class="status-badge status-approved">已批准</span>
+                                {% elif r.status == 'issued' %}<span class="status-badge status-issued">已发放</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% if not approved_requisition %}<tr><td colspan="3" class="text-center text-muted py-3">暂无记录</td></tr>{% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- 员工视图：查看自己的申请 -->
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="content-card">
+            <div class="content-card-header"><h5><i class="bi bi-cart-plus me-2"></i>我的采购申请</h5></div>
+            <div class="content-card-body p-0">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>单号</th><th>标题</th><th>状态</th></tr></thead>
+                    <tbody>
+                        {% for p in my_purchase %}
+                        <tr>
+                            <td class="text-muted small">{{ p.request_no }}</td>
+                            <td><a href="{{ url_for('purchase.detail', id=p.id) }}">{{ p.title[:20] }}</a></td>
+                            <td>
+                                {% if p.status == 'pending' %}<span class="status-badge status-pending">待审批</span>
+                                {% elif p.status == 'approved' %}<span class="status-badge status-approved">已批准</span>
+                                {% elif p.status == 'received' %}<span class="status-badge status-received">已入库</span>
+                                {% elif p.status == 'rejected' %}<span class="status-badge status-rejected">已拒绝</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% if not my_purchase %}<tr><td colspan="3" class="text-center text-muted py-3">暂无申请</td></tr>{% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="content-card">
+            <div class="content-card-header"><h5><i class="bi bi-box-arrow-up me-2"></i>我的领用单</h5></div>
+            <div class="content-card-body p-0">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>单号</th><th>用途</th><th>状态</th></tr></thead>
+                    <tbody>
+                        {% for r in my_requisition %}
+                        <tr>
+                            <td class="text-muted small">{{ r.requisition_no }}</td>
+                            <td><a href="{{ url_for('requisition.detail', id=r.id) }}">{{ (r.purpose or '-')[:15] }}</a></td>
+                            <td>
+                                {% if r.status == 'pending' %}<span class="status-badge status-pending">待审批</span>
+                                {% elif r.status == 'approved' %}<span class="status-badge status-approved">已批准</span>
+                                {% elif r.status == 'issued' %}<span class="status-badge status-issued">已发放</span>
+                                {% elif r.status == 'rejected' %}<span class="status-badge status-rejected">已拒绝</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% if not my_requisition %}<tr><td colspan="3" class="text-center text-muted py-3">暂无申请</td></tr>{% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

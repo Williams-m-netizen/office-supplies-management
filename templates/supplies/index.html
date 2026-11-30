@@ -1,0 +1,123 @@
+{% extends "layout.html" %}
+
+{% block title %}办公用品管理{% endblock %}
+{% block page_title %}<h5 class="m-0 fw-bold">物资管理 / 办公用品</h5>{% endblock %}
+
+{% block content %}
+<div class="content-card">
+    <div class="content-card-header">
+        <div class="d-flex gap-2">
+            {% if current_user.is_manager %}
+            <a href="{{ url_for('supplies.new') }}" class="btn btn-primary-custom">
+                <i class="bi bi-plus-circle me-1"></i>新增办公用品
+            </a>
+            <a href="{{ url_for('supplies.categories') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-tags me-1"></i>分类管理
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="content-card-body">
+        <!-- 搜索和筛选 -->
+        <form method="get" class="row g-2 mb-4">
+            <div class="col-md-4">
+                <div class="search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text" name="keyword" class="form-control" placeholder="搜索名称或编码" value="{{ keyword }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="category" class="form-select">
+                    <option value="">全部分类</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if current_category == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select">
+                    <option value="">全部状态</option>
+                    <option value="low" {% if stock_status == 'low' %}selected{% endif %}>库存预警</option>
+                    <option value="out" {% if stock_status == 'out' %}selected{% endif %}>已缺货</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary-custom"><i class="bi bi-funnel me-1"></i>筛选</button>
+                <a href="{{ url_for('supplies.index') }}" class="btn btn-outline-secondary">重置</a>
+            </div>
+        </form>
+        
+        <!-- 物品列表 -->
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>编码</th>
+                        <th>名称</th>
+                        <th>分类</th>
+                        <th>规格</th>
+                        <th class="text-end">单价</th>
+                        <th class="text-end">库存</th>
+                        <th class="text-end">警戒线</th>
+                        {% if current_user.is_manager %}<th>操作</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in supplies.items %}
+                    <tr>
+                        <td><code>{{ s.code }}</code></td>
+                        <td><strong>{{ s.name }}</strong></td>
+                        <td><span class="badge bg-secondary">{{ s.category.name if s.category else '-' }}</span></td>
+                        <td class="text-muted small">{{ s.specification or '-' }}</td>
+                        <td class="text-end">¥{{ "%.2f"|format(s.price) }}</td>
+                        <td class="text-end {% if s.current_stock == 0 %}stock-danger{% elif s.current_stock <= s.min_stock %}stock-warning{% endif %}">
+                            {{ s.current_stock }} {{ s.unit }}
+                            {% if s.current_stock == 0 %}<i class="bi bi-x-circle"></i>
+                            {% elif s.current_stock <= s.min_stock %}<i class="bi bi-exclamation-circle"></i>
+                            {% endif %}
+                        </td>
+                        <td class="text-end text-muted">{{ s.min_stock }}</td>
+                        {% if current_user.is_manager %}
+                        <td>
+                            <a href="{{ url_for('supplies.edit', id=s.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                            {% if current_user.is_admin %}
+                            <form method="post" action="{{ url_for('supplies.delete', id=s.id) }}" class="d-inline" onsubmit="return confirm('确认删除？')">
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if not supplies.items %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox" style="font-size:48px;"></i>
+            <p class="mt-2">暂无办公用品数据</p>
+        </div>
+        {% endif %}
+        
+        <!-- 分页 -->
+        {% if supplies.pages > 1 %}
+        <div class="pagination-wrapper">
+            <nav>
+                <ul class="pagination">
+                    {% for p in supplies.iter_pages() %}
+                        {% if p %}
+                            <li class="page-item {% if p == supplies.page %}active{% endif %}">
+                                <a class="page-link" href="?page={{ p }}&keyword={{ keyword }}&category={{ current_category }}&status={{ stock_status }}">{{ p }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
