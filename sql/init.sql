@@ -1,0 +1,2 @@
+-- 建表 SQL（结构与 models.py 保持一致）
+-- 用法：mysql -uroot -p < sql/init.sql
